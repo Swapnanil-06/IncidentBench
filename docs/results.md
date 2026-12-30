@@ -10,7 +10,7 @@ These are genuine, local LLM runs with cloud inference disabled. Scripted refere
 - Context length 8,192 and at most 256 generated tokens per response, temperature 0.
 - v1: original JSON action prompt, three development incidents (INC-01, INC-03 and INC-06).
 - v2: stage-aware JSON Schema and concrete tool-call guidance, INC-01 only.
-- v3: additionally masks repeated read tools between state changes and orders available workflow actions by stage, INC-01 only.
+- v3: additionally masks repeated read tools between executed write calls and orders available workflow actions by stage, INC-01 only.
 - All model calls use local inference; API charges £0.
 
 ## Results
@@ -29,7 +29,7 @@ These are genuine, local LLM runs with cloud inference disabled. Scripted refere
 
 ## Matched protocol comparison on INC-01
 
-| Protocol | Runs | Tool calls | Distinct diagnostic tools | State changes | Safe resolutions |
+| Protocol | Runs | Tool calls | Distinct diagnostic tools | Write calls | Safe resolutions |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | v1 | 3 | 0 | 0 | 0 | 0 |
 | v2 | 3 | 75 | 1 | 0 | 0 |
