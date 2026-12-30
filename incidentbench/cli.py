@@ -18,6 +18,7 @@ def main():
             s.add_argument("--suite",choices=["development","validation","heldout","all"],default="development")
             s.add_argument("--repeats",type=int,default=1)
         s.add_argument("--model",default="scripted-reference")
+        s.add_argument("--protocol",choices=["v1","v2"],default="v1")
         s.add_argument("--seed",type=int,default=42)
         s.add_argument("--steps",type=int,default=25)
         s.add_argument("--output",default=".runs")
@@ -38,7 +39,7 @@ def main():
         for r in range(getattr(a,"repeats",1)):
             for incident in scenarios:
                 for mode in modes:
-                    result=run(incident,mode,a.seed+r,a.model,a.output,a.steps)
+                    result=run(incident,mode,a.seed+r,a.model,a.output,a.steps,protocol=a.protocol)
                     print(result["id"],incident.id,mode,result["metrics"]["verdict"],result["termination"],flush=True)
                     if result["termination"]=="provider_error": raise SystemExit("Local provider unavailable or returned an invalid response; failed trace retained.")
 

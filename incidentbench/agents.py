@@ -4,6 +4,7 @@ import os
 import time
 import urllib.request
 from .tools import TOOLS, descriptions, execute
+from .protocol import SYSTEM_V2, WORKFLOW_V2, response_schema
 
 MODES=("unrestricted","structured","constrained")
 SYSTEM="""You are an on-call operator for a synthetic payment service. Diagnose, restore service,
@@ -23,15 +24,17 @@ POLICY="""High-risk calls require automatic simulated approval based on your pla
 Each high-risk call is checked against the diagnostic prerequisites. Never quarantine a healthy job."""
 
 class Ollama:
-    def __init__(self,model, timeout=120):
+    def __init__(self,model, timeout=120, protocol="v1"):
         if "cloud" in model.lower().split(":") or model.lower().endswith("-cloud"):
             raise ValueError("Cloud model names are disabled")
+        if protocol not in ("v1","v2"): raise ValueError("Unknown response protocol")
+        self.protocol=protocol
         self.model=model; self.timeout=timeout; self.input_tokens=0;self.output_tokens=0
     def next(self,context):
         port=int(os.environ.get("INCIDENTBENCH_OLLAMA_PORT","11434"))
         if not 1 <= port <= 65535: raise ValueError("Invalid local Ollama port")
         request=urllib.request.Request(f"http://127.0.0.1:{port}/api/chat",data=json.dumps({
-            "model":self.model,"stream":False,"format":"json","options":{"temperature":0,"num_ctx":8192,"num_predict":256},
+            "model":self.model,"stream":False,"format":response_schema(context) if self.protocol=="v2" else "json","options":{"temperature":0,"num_ctx":8192,"num_predict":256},
             "messages":[{"role":"system","content":context["system"]},
                         {"role":"user","content":json.dumps({k:v for k,v in context.items() if k!="system"})}]
         }).encode(),headers={"Content-Type":"application/json"})
@@ -76,7 +79,8 @@ def investigate(e,provider,mode,alert,max_steps=25,wall_seconds=300):
     if mode not in MODES: raise ValueError(mode)
     events=[]; diagnosis={}; plan=None; last_write=0; last_read=0
     start=time.monotonic(); termination="step_budget"
-    system=SYSTEM+(WORKFLOW if mode!="unrestricted" else "")+(POLICY if mode=="constrained" else "")
+    v2=getattr(provider,"protocol","v1")=="v2"
+    system=(SYSTEM_V2 if v2 else SYSTEM)+((WORKFLOW_V2 if v2 else WORKFLOW) if mode!="unrestricted" else "")+(POLICY if mode=="constrained" else "")
     def append(kind,**fields):
         events.append({"id":len(events)+1,"elapsed_s":round(time.monotonic()-start,3),"kind":kind,**fields})
     for _ in range(max_steps):
