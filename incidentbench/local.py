@@ -22,7 +22,7 @@ def main():
     parser.add_argument("--seed",type=int,default=42)
     parser.add_argument("--repeats",type=int,default=1)
     parser.add_argument("--steps",type=int,default=25)
-    parser.add_argument("--protocol",choices=["v1","v2"],default="v1")
+    parser.add_argument("--protocol",choices=["v1","v2","v3"],default="v1")
     parser.add_argument("--output",type=Path,default=Path(".runs/llm"))
     args=parser.parse_args()
     if args.repeats<1 or args.steps<1:

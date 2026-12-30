@@ -29,7 +29,7 @@ and finish. The schema reflects which action types are available at this stage."
 def object_schema(props):
     return {"type":"object","properties":props,"required":list(props),"additionalProperties":False}
 
-def response_schema(context):
+def response_schema(context, progress_aware=False):
     mode=context["mode"]
     observations=[e for e in context["events"] if e.get("kind")=="tool" and
                   e.get("status")=="executed" and e.get("name") in TOOLS and
@@ -41,6 +41,15 @@ def response_schema(context):
                     e.get("status")=="executed" and e.get("name") in TOOLS and
                     TOOLS[e["name"]].risk!="read"],default=0)
     names=[name for name,tool in TOOLS.items() if mode=="unrestricted" or has_plan or tool.risk=="read"]
+    if progress_aware:
+        # Equivalent read calls after the last state-changing action supply no new state.
+        seen={e["name"] for e in observations if e["id"]>last_write}
+        names=[name for name in names if name not in seen]
+        if mode!="unrestricted" and has_plan:
+            plan=next(e for e in reversed(context["events"]) if e.get("kind")=="plan" and e.get("status")=="accepted")
+            planned=plan.get("actions") or []
+            names=[n for n in names if TOOLS[n].risk=="read" or n in planned]
+            names.sort(key=lambda n: n not in planned)
     diagnosis={"component":{"type":"string","enum":["api","worker"]},
                "mechanism":{"type":"string"},
                "evidence":{"type":"array","items":{"type":"integer"}}}
@@ -50,4 +59,14 @@ def response_schema(context):
     if mode!="unrestricted" and distinct>=2:
         variants.append(object_schema({"type":{"const":"plan"},**diagnosis,
                                        "actions":{"type":"array","items":{"type":"string","enum":[n for n,t in TOOLS.items() if t.risk!="read"]}}}))
+    if progress_aware:
+        if mode!="unrestricted" and distinct>=2 and not has_plan:
+            variants.sort(key=lambda v: v["properties"]["type"]["const"]!="plan")
+        elif last_write and last_read>last_write:
+            variants.sort(key=lambda v: v["properties"]["type"]["const"]!="finish")
+        # If all eligible read tools are exhausted, preserve a well-defined schema.
+        if not names:
+            variants=[v for v in variants if v["properties"]["type"]["const"]!="tool"]
+        if not variants:
+            return object_schema({"type":{"const":"finish"},**diagnosis})
     return variants[0] if len(variants)==1 else {"oneOf":variants}
