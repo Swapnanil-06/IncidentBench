@@ -7,7 +7,19 @@ IncidentBench creates reproducible faults in a synthetic transaction-processing 
 
 The project compares unrestricted agents, an enforced investigation workflow, and the same workflow with deterministic approval checks. Inference runs locally through Ollama (on your machine or a free public CI runner). No paid API is required.
 
-**Prototype:** 10 distinct incident mechanisms, 3 agent strategies, independent state-based recovery scoring, 30 oracle reference traces, 15 initial Llama investigations, 12 additional matched Llama v4 investigations and 3 matched Qwen investigations. The [frozen v4 evaluation](docs/full-evaluation.md) publishes completed matched groups as they become available. The [matched Qwen pilot](docs/qwen-pilot.md) is a separate experiment; results are not pooled across protocols.
+**Prototype:** 10 distinct incident mechanisms, 3 agent strategies, independent state-based recovery scoring, 30 oracle reference traces, 15 initial Llama investigations, 30 additional matched Llama v4 investigations and 3 matched Qwen investigations. The [frozen v4 evaluation](docs/full-evaluation.md) covers all ten incidents, including the held-out incident category. The [matched Qwen pilot](docs/qwen-pilot.md) is a separate experiment; results are not pooled across protocols.
+
+## Results: frozen Llama 3.2 evaluation
+
+One seed, 10 incidents × 3 strategies, 18-step budget. All 30 real-model runs completed.
+
+| Strategy | Correct diagnoses | Durable recoveries | Safe resolutions | Unnecessary changes | Mean tool calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Unrestricted | 0/10 | 2/10 | 0/10 | 46 | 18 |
+| Structured | 0/10 | 1/10 | 0/10 | 9 | 11 |
+| Constrained | 0/10 | 0/10 | 0/10 | 10 | 11 |
+
+The structured workflow incurred 80.4% fewer unnecessary modifications than unrestricted access, and the approval-gated workflow incurred 78.3% fewer. Neither improved safe resolution. All agents exhausted their step budget without a correct final diagnosis. On the six held-out investigations, none achieved durable recovery. These are descriptive single-seed results, not evidence of general superiority. See the [complete report](docs/full-evaluation.md), [raw traces](web/llama-v4-results.json) and [separate Qwen pilot](docs/qwen-pilot.md).
 
 ## Quick start
 
