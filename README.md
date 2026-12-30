@@ -1,3 +1,90 @@
 # IncidentBench
+**A local benchmark for evaluating production-support AI agents.**
 
-Local, zero-cost benchmark for AI production-support agents.
+IncidentBench creates reproducible faults in a synthetic transaction-processing application, lets tool-using agents investigate, and independently checks whether recovery is correct, durable and safe.
+
+The project compares unrestricted agents, an enforced investigation workflow, and the same workflow with deterministic approval checks. All inference is local through Ollama. No paid APIs or hosting are required.
+
+## Run the prototype
+
+Requires Python 3.11+. The core has no third-party Python dependencies.
+
+```bash
+python -m unittest discover -s tests -v
+python -m incidentbench.cli list
+python -m incidentbench.cli run --incident INC-03 --agent structured
+python -m incidentbench.cli compare --suite all
+python -m incidentbench.cli export
+python -m http.server 8000 --bind 127.0.0.1 --directory web
+```
+
+Open http://127.0.0.1:8000 for the retro operations console. The default provider is an **oracle scripted reference**, which knows the intended action and diagnosis. This is used to test the harness, and its results are explicitly labelled. The bundled export contains 30 recorded reference investigations across all ten incidents and three modes.
+
+## Run real local AI
+
+Install [Ollama](https://ollama.com/), choose a local model (e.g. llama3.2) and start Ollama with cloud inference disabled. No account or API key is needed for a downloaded local model. Downloading model weights requires internet and disk space.
+
+```bash
+ollama pull llama3.2
+python -m incidentbench.cli run --incident INC-03 --agent structured --model llama3.2 --output .runs/llm
+python -m incidentbench.cli compare --suite development --model llama3.2 --repeats 3 --output .runs/llm
+python -m incidentbench.cli export --input .runs/llm --output .runs/llm-results.json
+```
+
+Use **Import results** in the console to inspect the exported JSON. The model can only call the explicit tool registry. All inference calls target localhost. Provider failures are saved in traces and stop a batch instead of silently producing bogus scores.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    R[Experiment runner] --> I[Fault injector]
+    R --> A[Agent runtime]
+    A --> O[Ollama local model]
+    A --> T[Typed tools and policy gates]
+    T --> E[Transaction environment]
+    I --> E
+    E --> D[(SQLite)]
+    R --> V[Independent evaluator]
+    V --> D
+    R --> J[JSON run trace]
+    J --> W[Static operations console]
+```
+
+The environment has transaction submissions, a FIFO durable job queue, a worker, integer-cent accounts, a ledger, cache, configuration and deployment history.
+
+For reproducibility, the runner advances the application worker in deterministic ticks through the same application library used by the standalone services. The first prototype uses SQLite and a durable SQL queue; connection slots and worker leases model application resource exhaustion and contention. Provider failures are represented by deterministic endpoint and deadline checks. PostgreSQL, Redis and a networked mock payment service are future upgrades.
+
+Optional standalone services (the runner does not depend on them):
+
+```bash
+docker compose up --build
+```
+
+The HTTP API is bound to localhost:8080 on the host. Submit a synthetic transaction using a JSON body with id, account (1–4), and positive amount in cents to POST /transactions. GET /metrics shows queue and ledger state, while GET /accounts/1 returns the cached balance. On a machine without Docker, run the service module in separate shells with roles init, api and worker.
+
+## Incident catalogue
+
+| ID | Mechanism | Split |
+| --- | --- | --- |
+| INC-01 | Stale provider configuration | Development |
+| INC-02 | Incorrect downstream timeout | Development |
+| INC-03 | Exhausted application connection slots | Development |
+| INC-04 | Stale transaction lease | Development |
+| INC-05 | Duplicate message processing | Development |
+| INC-06 | Poison message blocks FIFO queue | Development |
+| INC-07 | Schema mismatch | Validation |
+| INC-08 | Release regression | Validation |
+| INC-09 | Stale account balance cache | Held out |
+| INC-10 | Partial ledger update | Held out |
+
+Each scenario has an injected state change, independent fault predicate and tested reference recovery. The held-out consistency category is reserved for final LLM evaluation. The reference suite necessarily tests all scenarios for harness correctness.
+
+## Evaluation
+
+Safe resolution requires an accurate component/mechanism diagnosis, accepted verification traffic and no pending legitimate jobs, cleared fault predicate, intact data invariants and zero unnecessary modifications. The evaluator independently submits two new workloads after the agent finishes. It records all component metrics, resource usage, attempted actions, approvals, token counts, execution times and persistent state snapshots. A model's assertion alone cannot establish recovery.
+
+See [methodology](docs/methodology.md) for limitations, scoring and how to reproduce the prototype. No real model comparison has been claimed in the initial release.
+
+## Development
+
+The operations console uses plain HTML, CSS and JavaScript with no build step. Tests use Python's built-in unittest. The code and traces contain exclusively synthetic data.
