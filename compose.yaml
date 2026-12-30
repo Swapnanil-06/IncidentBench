@@ -1,0 +1,22 @@
+services:
+  init:
+    build: .
+    command: python -c "from incidentbench.environment import Environment; e=Environment('/data/service.db'); e.reset() if not e.path.exists() else None"
+    volumes: [ledger:/data]
+  api:
+    build: .
+    command: python -m incidentbench.service api --db /data/service.db
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: [ledger:/data]
+  worker:
+    build: .
+    command: python -m incidentbench.service worker --db /data/service.db
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes: [ledger:/data]
+volumes:
+  ledger:
