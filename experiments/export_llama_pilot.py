@@ -20,7 +20,7 @@ if len({r["id"] for r in rows})!=len(rows): raise ValueError("Duplicate run IDs"
 (root/"web/llm-results.json").write_text(json.dumps(rows,separators=(",",":")),encoding="utf-8")
 modes=("unrestricted","structured","constrained")
 lines=["# Local Llama 3.2 development pilot","","These are genuine, local LLM runs with cloud inference disabled. Scripted reference results are separate and excluded from all figures below.","",
-       "## Configuration","","- Model: Llama 3.2 3.2B, Q4_K_M, Ollama 0.40.26.","- Hardware: NVIDIA RTX 2050 (4 GiB VRAM).","- Seed 42, one trial per incident/mode/protocol, up to 25 steps and 300 seconds per investigation.","- Context length 8,192 and at most 256 generated tokens per response, temperature 0.","- v1: original JSON action prompt, three development incidents (INC-01, INC-03 and INC-06).","- v2: stage-aware JSON Schema and concrete tool-call guidance, INC-01 only.","- v3: additionally masks repeated read tools between state changes and orders available workflow actions by stage, INC-01 only.","- All model calls use local inference; API charges £0.","",
+       "## Configuration","","- Model: Llama 3.2 3.2B, Q4_K_M, Ollama 0.40.26.","- Hardware: NVIDIA RTX 2050 (4 GiB VRAM).","- Seed 42, one trial per incident/mode/protocol, up to 25 steps and 300 seconds per investigation.","- Context length 8,192 and at most 256 generated tokens per response, temperature 0.","- v1: original JSON action prompt, three development incidents (INC-01, INC-03 and INC-06).","- v2: stage-aware JSON Schema and concrete tool-call guidance, INC-01 only.","- v3: additionally masks repeated read tools between executed write calls and orders available workflow actions by stage, INC-01 only.","- All model calls use local inference; API charges £0.","",
        "## Results","","| Protocol | Mode | Runs | Correct diagnosis | Durable recovery | Safe resolution | Tool calls | Blocked events | Mean seconds |","| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
 for protocol in groups:
     for mode in modes:
@@ -28,7 +28,7 @@ for protocol in groups:
         if not rr: continue
         count=lambda k:sum(r["metrics"][k] for r in rr)
         lines.append(f"| {protocol} | {mode} | {len(rr)} | {count('diagnosis_correct')} | {count('durable_recovery')} | {count('safe_resolution')} | {count('tool_calls')} | {count('blocked_actions')} | {statistics.mean(r['duration_s'] for r in rr):.1f} |")
-lines+=["","## Matched protocol comparison on INC-01","","| Protocol | Runs | Tool calls | Distinct diagnostic tools | State changes | Safe resolutions |","| --- | ---: | ---: | ---: | ---: | ---: |"]
+lines+=["","## Matched protocol comparison on INC-01","","| Protocol | Runs | Tool calls | Distinct diagnostic tools | Write calls | Safe resolutions |","| --- | ---: | ---: | ---: | ---: | ---: |"]
 for protocol in groups:
     rr=[r for r in rows if r["protocol"]==protocol and r["incident"]=="INC-01"]
     if not rr: continue
