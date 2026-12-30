@@ -7,7 +7,7 @@ IncidentBench creates reproducible faults in a synthetic transaction-processing 
 
 The project compares unrestricted agents, an enforced investigation workflow, and the same workflow with deterministic approval checks. Inference runs locally through Ollama (on your machine or a free public CI runner). No paid API is required.
 
-**Prototype:** 10 distinct incident mechanisms, 3 agent strategies, independent state-based recovery scoring, 30 oracle reference traces and 15 published real Llama investigations. The full v4 evaluation and a matched Qwen pilot are separate experiments; results are not invented or pooled across protocols.
+**Prototype:** 10 distinct incident mechanisms, 3 agent strategies, independent state-based recovery scoring, 30 oracle reference traces and 15 published real Llama investigations. The [frozen v4 evaluation](docs/full-evaluation.md) publishes completed matched groups as they become available. A matched Qwen pilot is a separate experiment; results are not pooled across protocols.
 
 ## Quick start
 

@@ -17,6 +17,8 @@ function load(rows){
 function render(latest=false){
   const protocols=[...new Set(data.filter(r=>r.source===$("source").value).map(protocolFor))].sort();
   setOptions($("protocol"),protocols,v=>v,false); if(latest===true && protocols.length)$("protocol").value=protocols.at(-1);
+  const cohort=data.filter(r=>r.source===$("source").value&&protocolFor(r)===$("protocol").value);
+  setOptions($("model"),[...new Set(cohort.map(r=>r.model))],v=>v,false);
   filtered=data.filter(r=>r.source===$("source").value&&protocolFor(r)===$("protocol").value&&($("incident").value==="all"||r.incident===$("incident").value)&&($("model").value==="all"||r.model===$("model").value)&&($("split").value==="all"||splitFor(r)===$("split").value));
   $("notice").textContent=$("source").value==="scripted_reference"?"REFERENCE FIXTURE — scripted agents know the correct action. These are harness validation results, not LLM performance.":"LOCAL MODEL — recorded evaluations; provider failures are retained.";
   $("runs").textContent=filtered.length;$("safe").textContent=filtered.length?pct(avg(filtered,"safe_resolution")):"—";
