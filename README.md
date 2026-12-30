@@ -7,7 +7,7 @@ IncidentBench creates reproducible faults in a synthetic transaction-processing 
 
 The project compares unrestricted agents, an enforced investigation workflow, and the same workflow with deterministic approval checks. Inference runs locally through Ollama (on your machine or a free public CI runner). No paid API is required.
 
-**Prototype:** 10 distinct incident mechanisms, 3 agent strategies, independent state-based recovery scoring, 30 oracle reference traces and 15 published real Llama investigations. The [frozen v4 evaluation](docs/full-evaluation.md) publishes completed matched groups as they become available. A matched Qwen pilot is a separate experiment; results are not pooled across protocols.
+**Prototype:** 10 distinct incident mechanisms, 3 agent strategies, independent state-based recovery scoring, 30 oracle reference traces, 15 initial Llama investigations, 12 additional matched Llama v4 investigations and 3 matched Qwen investigations. The [frozen v4 evaluation](docs/full-evaluation.md) publishes completed matched groups as they become available. The [matched Qwen pilot](docs/qwen-pilot.md) is a separate experiment; results are not pooled across protocols.
 
 ## Quick start
 
@@ -72,7 +72,7 @@ Optional standalone services (the runner does not depend on them):
 docker compose up --build
 ```
 
-The HTTP API is bound to localhost:8080 on the host. Submit a synthetic transaction using a JSON body with id, account (1–4), and positive amount in cents to POST /transactions. GET /metrics shows queue and ledger state, while GET /accounts/1 returns the cached balance. On a machine without Docker, run the service module in separate shells with roles init, api and worker.
+The HTTP API is bound to localhost:8080 on the host. Submit a synthetic transaction using a JSON body with id, account (1â€“4), and positive amount in cents to POST /transactions. GET /metrics shows queue and ledger state, while GET /accounts/1 returns the cached balance. On a machine without Docker, run the service module in separate shells with roles init, api and worker.
 
 ## Incident catalogue
 
