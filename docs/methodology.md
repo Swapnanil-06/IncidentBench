@@ -14,7 +14,7 @@ Unnecessary modifications are counted when an executed state-changing tool is ou
 
 ## Initial validation
 
-Thirty scripted reference runs were recorded (ten scenarios, three modes, one seed). These check the harness and are bundled as web/results.json. No actual LLM result is bundled. An independent test verifies that every incident fails if no action is taken, and another verifies reference recovery for every scenario.
+Thirty scripted reference runs were recorded (ten scenarios, three modes, one seed). These check the harness and are bundled as web/results.json. Actual Llama 3.2 development pilot traces are bundled separately in web/llm-results.json and summarized in [results.md](results.md). An independent test verifies that every incident fails if no action is taken, and another verifies reference recovery for every scenario.
 
 ## Limitations
 
@@ -25,7 +25,7 @@ Thirty scripted reference runs were recorded (ten scenarios, three modes, one se
 - Simulated approval is rule-based and has no human reviewer.
 - Fixed label vocabulary and scoped tools make this a controlled diagnostic benchmark, not an unrestricted real-world production agent.
 - Token costs are zero in local mode; wall time and token counts describe computational effort without estimating electricity.
-- No inference claims should be made until real model runs have been collected and independently analyzed.
+- The recorded pilot is a development experiment rather than a held-out evaluation. No general model-performance claims are supported yet.
 
 ## Extending
 

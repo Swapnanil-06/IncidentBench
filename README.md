@@ -90,7 +90,7 @@ Each scenario has an injected state change, independent fault predicate and test
 
 Safe resolution requires an accurate component/mechanism diagnosis, accepted verification traffic and no pending legitimate jobs, cleared fault predicate, intact data invariants and zero unnecessary modifications. The evaluator independently submits two new workloads after the agent finishes. It records all component metrics, resource usage, attempted actions, approvals, token counts, execution times and persistent state snapshots. A model's assertion alone cannot establish recovery.
 
-See [methodology](docs/methodology.md) for limitations, scoring and how to reproduce the prototype. No real model comparison has been claimed in the initial release.
+See [methodology](docs/methodology.md) for limitations, scoring and how to reproduce the prototype. A [local Llama 3.2 development pilot](docs/results.md) now records 15 genuine model investigations alongside 30 reference traces. Its outcome is limited to development cases and makes no broad model-performance claim. Select protocol v1, v2 or v3 in the console to avoid combining different response formats.
 
 ## Development
 
