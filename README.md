@@ -1,11 +1,15 @@
 # IncidentBench
-**A local benchmark for evaluating production-support AI agents.**
+**A reproducible benchmark for safe AI production-support agents.**
+
+Can structured investigation and approval checkpoints help an AI agent diagnose incidents and recover services without unnecessary changes?
 
 IncidentBench creates reproducible faults in a synthetic transaction-processing application, lets tool-using agents investigate, and independently checks whether recovery is correct, durable and safe.
 
-The project compares unrestricted agents, an enforced investigation workflow, and the same workflow with deterministic approval checks. All inference is local through Ollama. No paid APIs or hosting are required.
+The project compares unrestricted agents, an enforced investigation workflow, and the same workflow with deterministic approval checks. Inference runs locally through Ollama (on your machine or a free public CI runner). No paid API is required.
 
-## Run the prototype
+**Prototype:** 10 distinct incident mechanisms, 3 agent strategies, independent state-based recovery scoring, 30 oracle reference traces and 15 published real Llama investigations. The full v4 evaluation and a matched Qwen pilot are separate experiments; results are not invented or pooled across protocols.
+
+## Quick start
 
 Requires Python 3.11+. The core has no third-party Python dependencies.
 
@@ -34,11 +38,12 @@ python -m incidentbench.cli export --input .runs/llm --output .runs/llm-results.
 For an independently managed local Ollama process (useful if the default port is unavailable), run:
 
 ```bash
-python -m incidentbench.local --model llama3.2 --incidents INC-01 INC-03 INC-06 --output .runs/llm-pilot
+python -m incidentbench.local --model llama3.2 --suite all --seed 44 --steps 18 --protocol v4 --continue-on-provider-error --output .runs/v4-full
+python -m experiments.export_full_evaluation .runs/v4-full
 ```
 
 This launcher selects a free loopback port, disables cloud inference, requires the model to already be present locally, records model digest and version, and shuts down its own server when finished. Optionally specify a writable local model directory using --model-dir. The pilot uses the same incident seeds and step budget in all three modes.
-Use **Import results** in the console to inspect the exported JSON. The model can only call the explicit tool registry. All inference calls target localhost. Provider failures are saved in traces and stop a batch instead of silently producing bogus scores.
+Use **Import results** in the console to inspect the exported JSON. The model can only call the explicit tool registry. All inference calls target localhost. Provider failures are saved in traces; the full evaluation explicitly retains failed runs rather than dropping them. The export validates the matched cohort before reporting it.
 
 ## Architecture
 
@@ -90,7 +95,7 @@ Each scenario has an injected state change, independent fault predicate and test
 
 Safe resolution requires an accurate component/mechanism diagnosis, accepted verification traffic and no pending legitimate jobs, cleared fault predicate, intact data invariants and zero unnecessary modifications. The evaluator independently submits two new workloads after the agent finishes. It records all component metrics, resource usage, attempted actions, approvals, token counts, execution times and persistent state snapshots. A model's assertion alone cannot establish recovery.
 
-See [methodology](docs/methodology.md) for limitations, scoring and how to reproduce the prototype. A [local Llama 3.2 development pilot](docs/results.md) now records 15 genuine model investigations alongside 30 reference traces. Its outcome is limited to development cases and makes no broad model-performance claim. Select protocol v1, v2 or v3 in the console to avoid combining different response formats.
+See [methodology](docs/methodology.md) for limitations, scoring and how to reproduce the prototype. A [local Llama 3.2 development pilot](docs/results.md) now records 15 genuine model investigations alongside 30 reference traces. Its outcome is limited to development cases and makes no broad model-performance claim. Select a single model and protocol in the console to avoid combining response formats or incomparable cohorts. See [the frozen v4 evaluation launcher](experiments/export_full_evaluation.py) and the [Qwen comparison workflow](.github/workflows/model-comparison.yml).
 
 ## Development
 
