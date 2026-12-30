@@ -23,6 +23,8 @@ Each high-risk call is checked against the diagnostic prerequisites. Never quara
 
 class Ollama:
     def __init__(self,model, timeout=120):
+        if "cloud" in model.lower().split(":") or model.lower().endswith("-cloud"):
+            raise ValueError("Cloud model names are disabled")
         self.model=model; self.timeout=timeout; self.input_tokens=0;self.output_tokens=0
     def next(self,context):
         request=urllib.request.Request("http://127.0.0.1:11434/api/chat",data=json.dumps({

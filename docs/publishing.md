@@ -9,5 +9,6 @@ To reproduce the feature PR sequence remotely from an empty repository (when con
 3. feat/agent-runtime
 4. feat/retro-dashboard
 5. feat/docs-ci
+6. feat/provider-validation
 
 Do not push the final merged main first if maintaining a real sequence of pull requests is important. Remote merge commits may have different IDs from local merges. Review diffs and confirm the remote is still empty before bootstrapping it.
