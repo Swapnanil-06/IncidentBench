@@ -31,6 +31,13 @@ python -m incidentbench.cli compare --suite development --model llama3.2 --repea
 python -m incidentbench.cli export --input .runs/llm --output .runs/llm-results.json
 ```
 
+For an independently managed local Ollama process (useful if the default port is unavailable), run:
+
+```bash
+python -m incidentbench.local --model llama3.2 --incidents INC-01 INC-03 INC-06 --output .runs/llm-pilot
+```
+
+This launcher selects a free loopback port, disables cloud inference, requires the model to already be present locally, records model digest and version, and shuts down its own server when finished. Optionally specify a writable local model directory using --model-dir. The pilot uses the same incident seeds and step budget in all three modes.
 Use **Import results** in the console to inspect the exported JSON. The model can only call the explicit tool registry. All inference calls target localhost. Provider failures are saved in traces and stop a batch instead of silently producing bogus scores.
 
 ## Architecture

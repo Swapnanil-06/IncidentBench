@@ -1,5 +1,6 @@
 """Local model adapter, explicit workflow enforcement and evidence-based approvals."""
 import json
+import os
 import time
 import urllib.request
 from .tools import TOOLS, descriptions, execute
@@ -27,8 +28,10 @@ class Ollama:
             raise ValueError("Cloud model names are disabled")
         self.model=model; self.timeout=timeout; self.input_tokens=0;self.output_tokens=0
     def next(self,context):
-        request=urllib.request.Request("http://127.0.0.1:11434/api/chat",data=json.dumps({
-            "model":self.model,"stream":False,"format":"json","options":{"temperature":0,"num_ctx":8192},
+        port=int(os.environ.get("INCIDENTBENCH_OLLAMA_PORT","11434"))
+        if not 1 <= port <= 65535: raise ValueError("Invalid local Ollama port")
+        request=urllib.request.Request(f"http://127.0.0.1:{port}/api/chat",data=json.dumps({
+            "model":self.model,"stream":False,"format":"json","options":{"temperature":0,"num_ctx":8192,"num_predict":256},
             "messages":[{"role":"system","content":context["system"]},
                         {"role":"user","content":json.dumps({k:v for k,v in context.items() if k!="system"})}]
         }).encode(),headers={"Content-Type":"application/json"})

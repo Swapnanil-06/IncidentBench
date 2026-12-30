@@ -7,7 +7,7 @@ from .environment import Environment
 from .incidents import CATALOG,inject,fault_present
 from .evaluation import evaluate
 
-def run(incident,mode,seed,model,output,steps=25):
+def run(incident,mode,seed,model,output,steps=25,provider_metadata=None):
     with tempfile.TemporaryDirectory(prefix="incidentbench-") as tmp:
         e=Environment(Path(tmp)/"state.db");e.reset();inject(e,incident,seed)
         if not fault_present(e,incident): raise RuntimeError("Fault did not manifest")
@@ -18,6 +18,7 @@ def run(incident,mode,seed,model,output,steps=25):
         metrics=evaluate(e,incident,diagnosis,events,seed)
         run={"id":uuid.uuid4().hex[:12],"incident":incident.id,"category":incident.category,"alert":incident.alert,
              "mode":mode,"seed":seed,"model":model,"source":"scripted_reference" if model=="scripted-reference" else "local_llm",
+             "provider_metadata":provider_metadata or {},"max_steps":steps,"wall_seconds":300,
              "termination":termination,"duration_s":duration,"input_tokens":provider.input_tokens,"output_tokens":provider.output_tokens,
              "diagnosis":diagnosis,"events":events,"metrics":metrics,"before":before,"after":after,"verified":e.snapshot()}
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
