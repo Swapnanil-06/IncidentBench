@@ -81,7 +81,7 @@ class Environment:
                     c.execute("SELECT external_ref FROM tx LIMIT 1").fetchall()
                 if cfg["version"] == "1.1":
                     raise sqlite3.OperationalError("release serializer rejected transaction")
-                result=c.execute("INSERT OR IGNORE INTO tx VALUES (?,?,?,'pending')",(tid,account,amount))
+                result=c.execute("INSERT OR IGNORE INTO tx(id,account,amount,status) VALUES (?,?,?,'pending')",(tid,account,amount))
                 if result.rowcount:
                     c.execute("INSERT INTO queue(tx_id,route) VALUES (?,'payments')",(tid,))
         except sqlite3.OperationalError as exc:
@@ -149,3 +149,4 @@ class Environment:
                 "ledger":self.rows("SELECT * FROM ledger"),"cache":self.rows("SELECT * FROM cache"),
                 "sessions":self.rows("SELECT * FROM sessions"),"leases":self.rows("SELECT * FROM leases"),
                 "schema":self.rows("PRAGMA table_info(tx)")}
+
