@@ -2,6 +2,7 @@ const $=id=>document.getElementById(id);
 const modes=["unrestricted","structured","constrained"];
 const labels={unrestricted:"Unrestricted",structured:"Structured",constrained:"Constrained"};
 let data=[],filtered=[],selected=null,index=0;
+const protocolFor=r=>r.source==="scripted_reference"?"reference":r.protocol||"v1";
 const pct=x=>Math.round(x*100)+"%";
 const avg=(rows,key)=>rows.length?rows.reduce((s,r)=>s+Number(r.metrics[key]||0),0)/rows.length:0;
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
@@ -13,7 +14,9 @@ function load(rows){
   if(rows.some(r=>r.source==="local_llm"))$("source").value="local_llm";render();
 }
 function render(){
-  filtered=data.filter(r=>r.source===$("source").value&&($("incident").value==="all"||r.incident===$("incident").value)&&($("model").value==="all"||r.model===$("model").value));
+  const protocols=[...new Set(data.filter(r=>r.source===$("source").value).map(protocolFor))].sort();
+  setOptions($("protocol"),protocols,v=>v,false);
+  filtered=data.filter(r=>r.source===$("source").value&&protocolFor(r)===$("protocol").value&&($("incident").value==="all"||r.incident===$("incident").value)&&($("model").value==="all"||r.model===$("model").value));
   $("notice").textContent=$("source").value==="scripted_reference"?"REFERENCE FIXTURE — scripted agents know the correct action. These are harness validation results, not LLM performance.":"LOCAL MODEL — recorded evaluations; provider failures are retained.";
   $("runs").textContent=filtered.length;$("safe").textContent=filtered.length?pct(avg(filtered,"safe_resolution")):"—";
   $("diag").textContent=filtered.length?pct(avg(filtered,"diagnosis_correct")):"—";$("calls").textContent=filtered.length?avg(filtered,"tool_calls").toFixed(1):"—";
@@ -30,5 +33,5 @@ function selectRun(){selected=filtered.find(r=>r.id===$("runSelect").value)||nul
   replay();}
 function replay(){const events=selected?.events||[];$("events").replaceChildren();events.forEach((event,i)=>{const button=el("button",undefined,"event"+(i===index?" selected":""));button.append(el("span",event.elapsed_s.toFixed(2)+"s"),el("span",event.name||event.kind),el("span",event.status||"",event.status==="blocked"||event.status==="error"?"bad":""));button.onclick=()=>{index=i;replay()};$("events").append(button);});
   $("position").textContent=(events.length?index+1:0)+" / "+events.length;$("prev").disabled=index===0;$("next").disabled=index>=events.length-1;$("detail").textContent=events.length?JSON.stringify(events[index],null,2):"No events in this selection.";}
-["source","model","incident"].forEach(id=>$(id).onchange=render);$("runSelect").onchange=selectRun;$("prev").onclick=()=>{if(index>0){index--;replay()}};$("next").onclick=()=>{if(index<(selected?.events.length||0)-1){index++;replay()}};$("load").onclick=()=>$("file").click();$("file").onchange=async()=>{try{load(JSON.parse(await $("file").files[0].text()))}catch(e){$("notice").textContent=e.message}};
-fetch("results.json").then(r=>{if(!r.ok)throw Error("No bundled results");return r.json()}).then(load).catch(()=>{$("notice").textContent="No results available. Import a benchmark export."});
+["source","model","incident","protocol"].forEach(id=>$(id).onchange=render);$("runSelect").onchange=selectRun;$("prev").onclick=()=>{if(index>0){index--;replay()}};$("next").onclick=()=>{if(index<(selected?.events.length||0)-1){index++;replay()}};$("load").onclick=()=>$("file").click();$("file").onchange=async()=>{try{load(JSON.parse(await $("file").files[0].text()))}catch(e){$("notice").textContent=e.message}};
+Promise.all(["results.json","llm-results.json"].map(path=>fetch(path).then(r=>r.ok?r.json():[]).catch(()=>[]))).then(groups=>load(groups.flat())).catch(()=>{$("notice").textContent="No results available. Import a benchmark export."});

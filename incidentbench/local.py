@@ -18,6 +18,7 @@ def main():
     parser.add_argument("--model",default="llama3.2")
     parser.add_argument("--model-dir",type=Path,default=Path.home()/".ollama"/"models")
     parser.add_argument("--incidents",nargs="+",choices=BY_ID)
+    parser.add_argument("--agents",nargs="+",choices=MODES,default=list(MODES))
     parser.add_argument("--suite",choices=["development","validation","heldout","all"],default="development")
     parser.add_argument("--seed",type=int,default=42)
     parser.add_argument("--repeats",type=int,default=1)
@@ -71,7 +72,7 @@ def main():
             completed=0
             for rep in range(args.repeats):
                 for incident in scenarios:
-                    for mode in MODES:
+                    for mode in args.agents:
                         result=run(incident,mode,args.seed+rep,args.model,args.output,args.steps,
                                    provider_metadata={"model_digest":model["digest"],"model_details":model["details"],
                                                       "ollama_version":version,"cloud_disabled":True},protocol=args.protocol)
