@@ -22,6 +22,7 @@ def main():
     parser.add_argument("--seed",type=int,default=42)
     parser.add_argument("--repeats",type=int,default=1)
     parser.add_argument("--steps",type=int,default=25)
+    parser.add_argument("--protocol",choices=["v1","v2"],default="v1")
     parser.add_argument("--output",type=Path,default=Path(".runs/llm"))
     args=parser.parse_args()
     if args.repeats<1 or args.steps<1:
@@ -73,7 +74,7 @@ def main():
                     for mode in MODES:
                         result=run(incident,mode,args.seed+rep,args.model,args.output,args.steps,
                                    provider_metadata={"model_digest":model["digest"],"model_details":model["details"],
-                                                      "ollama_version":version,"cloud_disabled":True})
+                                                      "ollama_version":version,"cloud_disabled":True},protocol=args.protocol)
                         print(result["id"],incident.id,mode,result["metrics"]["verdict"],
                               result["termination"],f"{result['duration_s']:.1f}s",flush=True)
                         if result["termination"]=="provider_error":
