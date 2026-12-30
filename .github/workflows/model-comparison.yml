@@ -1,0 +1,42 @@
+name: Free Qwen comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/model-comparison.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install and download local inference model
+        shell: bash
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          export OLLAMA_HOST=127.0.0.1:11436 OLLAMA_NO_CLOUD=1
+          export OLLAMA_MODELS="$RUNNER_TEMP/incidentbench-models"
+          mkdir -p "$OLLAMA_MODELS"
+          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for n in {1..60}; do curl -fsS "$OLLAMA_HOST/api/tags" && break; sleep 1; done
+          ollama pull qwen3:4b-instruct
+      - name: Run matched pilot
+        run: |
+          python -u -m incidentbench.local --model qwen3:4b-instruct --model-dir "$RUNNER_TEMP/incidentbench-models" --incidents INC-01 --seed 44 --steps 18 --protocol v4 --execution-site github-actions-cpu --continue-on-provider-error --output .runs/qwen-v4
+      - name: Emit reproducible traces in public job log
+        run: |
+          python - <<'PY'
+          import pathlib,json,zlib,base64
+          rows=[json.loads(p.read_text()) for p in sorted(pathlib.Path('.runs/qwen-v4').glob('*.json'))]
+          assert len(rows)==3
+          b=base64.b64encode(zlib.compress(json.dumps(rows,separators=(',',':')).encode(),9)).decode()
+          for i in range(0,len(b),2000): print(f"INCIDENTBENCH_TRACE {i//2000:04d} {b[i:i+2000]}")
+          PY
