@@ -23,8 +23,10 @@ def main():
     parser.add_argument("--seed",type=int,default=42)
     parser.add_argument("--repeats",type=int,default=1)
     parser.add_argument("--steps",type=int,default=25)
-    parser.add_argument("--protocol",choices=["v1","v2","v3"],default="v1")
+    parser.add_argument("--protocol",choices=["v1","v2","v3","v4"],default="v1")
     parser.add_argument("--output",type=Path,default=Path(".runs/llm"))
+    parser.add_argument("--continue-on-provider-error",action="store_true")
+    parser.add_argument("--execution-site",default="local-machine",choices=["local-machine","github-actions-cpu"])
     args=parser.parse_args()
     if args.repeats<1 or args.steps<1:
         parser.error("positive repeats and steps required")
@@ -75,10 +77,10 @@ def main():
                     for mode in args.agents:
                         result=run(incident,mode,args.seed+rep,args.model,args.output,args.steps,
                                    provider_metadata={"model_digest":model["digest"],"model_details":model["details"],
-                                                      "ollama_version":version,"cloud_disabled":True},protocol=args.protocol)
+                                                      "ollama_version":version,"cloud_disabled":True,"execution_site":args.execution_site},protocol=args.protocol)
                         print(result["id"],incident.id,mode,result["metrics"]["verdict"],
                               result["termination"],f"{result['duration_s']:.1f}s",flush=True)
-                        if result["termination"]=="provider_error":
+                        if result["termination"]=="provider_error" and not args.continue_on_provider_error:
                             raise RuntimeError("Provider failure; see trace and server log")
                         completed+=1
             print(f"Completed {completed} local model investigations",flush=True)

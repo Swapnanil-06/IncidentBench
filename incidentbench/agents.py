@@ -5,6 +5,9 @@ import time
 import urllib.request
 from .tools import TOOLS, descriptions, execute
 from .protocol import SYSTEM_V2, WORKFLOW_V2, response_schema
+from .protocol_v4 import SYSTEM_V4, WORKFLOW_V4, schema as schema_v4, normalize as normalize_v4
+
+class ModelResponseError(ValueError): pass
 
 MODES=("unrestricted","structured","constrained")
 SYSTEM="""You are an on-call operator for a synthetic payment service. Diagnose, restore service,
@@ -27,21 +30,27 @@ class Ollama:
     def __init__(self,model, timeout=120, protocol="v1"):
         if "cloud" in model.lower().split(":") or model.lower().endswith("-cloud"):
             raise ValueError("Cloud model names are disabled")
-        if protocol not in ("v1","v2","v3"): raise ValueError("Unknown response protocol")
+        if protocol not in ("v1","v2","v3","v4"): raise ValueError("Unknown response protocol")
         self.protocol=protocol
         self.model=model; self.timeout=timeout; self.input_tokens=0;self.output_tokens=0
     def next(self,context):
         port=int(os.environ.get("INCIDENTBENCH_OLLAMA_PORT","11434"))
         if not 1 <= port <= 65535: raise ValueError("Invalid local Ollama port")
         request=urllib.request.Request(f"http://127.0.0.1:{port}/api/chat",data=json.dumps({
-            "model":self.model,"stream":False,"format":response_schema(context,progress_aware=self.protocol=="v3") if self.protocol in ("v2","v3") else "json","options":{"temperature":0,"num_ctx":8192,"num_predict":256},
+            "model":self.model,"stream":False,"format":schema_v4(context) if self.protocol=="v4" else response_schema(context,progress_aware=self.protocol=="v3") if self.protocol in ("v2","v3") else "json","options":{"temperature":0,"num_ctx":8192,"num_predict":256},
+            **({"think":False} if self.protocol=="v4" else {}),
             "messages":[{"role":"system","content":context["system"]},
                         {"role":"user","content":json.dumps({k:v for k,v in context.items() if k!="system"})}]
         }).encode(),headers={"Content-Type":"application/json"})
         with urllib.request.urlopen(request,timeout=self.timeout) as r:
             data=json.load(r)
         self.input_tokens+=data.get("prompt_eval_count",0);self.output_tokens+=data.get("eval_count",0)
-        return json.loads(data["message"]["content"])
+        try:
+            action=json.loads(data["message"]["content"])
+            return normalize_v4(action) if self.protocol=="v4" and isinstance(action,dict) else action
+        except (ValueError,TypeError) as exc:
+            if self.protocol=="v4": raise ModelResponseError("Invalid model JSON response") from exc
+            raise
 
 class Scripted:
     """Oracle fixture for test/demo only, explicitly separate from LLM results."""
@@ -80,7 +89,8 @@ def investigate(e,provider,mode,alert,max_steps=25,wall_seconds=300):
     events=[]; diagnosis={}; plan=None; last_write=0; last_read=0
     start=time.monotonic(); termination="step_budget"
     v2=getattr(provider,"protocol","v1") in ("v2","v3")
-    system=(SYSTEM_V2 if v2 else SYSTEM)+((WORKFLOW_V2 if v2 else WORKFLOW) if mode!="unrestricted" else "")+(POLICY if mode=="constrained" else "")
+    v4=getattr(provider,"protocol","v1")=="v4"
+    system=(SYSTEM_V4 if v4 else SYSTEM_V2 if v2 else SYSTEM)+((WORKFLOW_V4 if v4 else WORKFLOW_V2 if v2 else WORKFLOW) if mode!="unrestricted" else "")+(POLICY if mode=="constrained" else "")
     def append(kind,**fields):
         events.append({"id":len(events)+1,"elapsed_s":round(time.monotonic()-start,3),"kind":kind,**fields})
     for _ in range(max_steps):
